@@ -953,6 +953,52 @@ function viewOccupancy(){
   });
   const base = billRows.length ? Math.min(...billRows.map(r => r.amt)) : 0;   // the quietest bill ~ the empty-house load
 
+  /* ---------- the average month ----------
+     The twin of the figure on Money, and the half that explains it: income
+     says what the house earned, this says how much of the time it was earning.
+     A long-term tenancy sits at 100% by definition, so the gap here is the
+     gap short letting has to make up on rate.
+
+     Same window rule as Money — every calendar month from the first occupied
+     day to the end of the last finished month, empty months included, the
+     month in progress left out. Future months are excluded outright: January
+     is half sold today and would drag an average it has not finished earning.
+
+     Nights and guest-nights are counted on the day they fell, so a stay across
+     a month end splits between the two months. The rows above group a whole
+     booking under its check-in month, so a straddling booking makes the
+     average differ from the column — that is the average being right. */
+  let occAvg = null;
+  {
+    const nightsIn = {}, gnIn = {};
+    Object.entries(days).forEach(([k, bs]) => {
+      const m = k.slice(0, 7);
+      nightsIn[m] = (nightsIn[m] || 0) + 1;
+      gnIn[m] = (gnIn[m] || 0) + bs.reduce((x, b) => x + num(b.guests), 0);
+    });
+    const firstKey = Object.keys(nightsIn).sort()[0];
+    const prev     = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    const lastKey  = mkey(prev);
+    if (firstKey && firstKey <= lastKey){
+      const n  = monthSpan(firstKey, lastKey);
+      const fy = +firstKey.slice(0, 4), fmi = +firstKey.slice(5, 7) - 1;
+      let winDays = 0;
+      for (let i = 0; i < n; i++) winDays += new Date(fy, fmi + i + 1, 0).getDate();
+      const keep   = (k) => k >= firstKey && k <= lastKey;
+      const nights = Object.keys(nightsIn).filter(keep).reduce((x, k) => x + nightsIn[k], 0);
+      const gn     = Object.keys(gnIn).filter(keep).reduce((x, k) => x + gnIn[k], 0);
+      const inWin  = live.filter(b => b._in && keep(mkey(b._in)));
+      const rev    = inWin.reduce((x, b) => x + b._total, 0);
+      const dry    = n - Object.keys(nightsIn).filter(keep).length;
+      occAvg = {
+        n, winDays, dry,
+        nights: nights / n, gn: gn / n, bk: inWin.length / n, rev: rev / n,
+        pct: Math.round(nights / winDays * 100),
+        from: monthName(new Date(fy, fmi, 1)), to: monthName(prev), now: monthName(t)
+      };
+    }
+  }
+
   return `
     <div class="head"><h1>Occupancy</h1>
       <div class="rt">${segHTML()}<button id="refresh">↻ Refresh</button></div></div>
@@ -1028,9 +1074,26 @@ function viewOccupancy(){
               <td class="num">${m.gn||'—'}</td><td class="num">${m.rev?money(m.rev):'—'}</td></tr>`;
           }).join('');
         })()}
-        </tbody></table>
+        </tbody>${occAvg ? `<tfoot><tr>
+          <td>Average month<div class="s">${esc(occAvg.from)} to ${esc(occAvg.to)} · ${occAvg.n} month${occAvg.n===1?'':'s'}, empty ones counted</div></td>
+          <td class="num">${occAvg.nights.toFixed(1)}<div class="s">${occAvg.pct}% full</div></td>
+          <td class="num">${occAvg.bk.toFixed(1)}</td>
+          <td class="num">${occAvg.gn ? occAvg.gn.toFixed(1) : '—'}</td>
+          <td class="num">${occAvg.rev ? money(occAvg.rev) : '—'}</td>
+        </tr></tfoot>` : ''}</table>
       </div>
       <p class="note">Cancelled bookings are left out. A day booking counts as one occupied day and no nights.</p>
+      ${occAvg ? `<p class="note">The average runs over <strong>every</strong> calendar month from the first occupied day to the
+        end of ${esc(occAvg.to)} — ${occAvg.n} month${occAvg.n===1?'':'s'}, ${occAvg.winDays} days${occAvg.dry?`, the ${occAvg.dry} month${occAvg.dry===1?'':'s'} with nobody in the house included`:''}.
+        ${esc(occAvg.now)} is still running and anything later is still selling, so both are left out — they are listed above but
+        not averaged.
+        <br><strong>${occAvg.pct}% full is the number to hold against a long-term let</strong>, which is 100% by definition. Short letting
+        has to win that gap back on rate: at ${occAvg.pct}% occupancy the nightly rate has to beat a tenant's rate by roughly
+        ${(100/Math.max(1,occAvg.pct)).toFixed(1)}× just to draw level, before any of the cleaning, power and consumables on the Money tab.
+        <br>Nights and guest-nights are counted on the day they fell; the rows above put a whole booking under its check-in
+        month. Inside the window that only shifts nights between months, but a stay running past the end of ${esc(occAvg.to)}
+        counts only as far as that date, so the average can read lower than adding the column up. Bookings and agreed are
+        counted in the check-in month, exactly as the rows are.</p>` : ''}
     </section>`;
 }
 
