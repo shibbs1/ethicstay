@@ -524,12 +524,55 @@ function viewBookingDetail(b){
     </details>`;
 }
 
+/* ---------- the average month ----------
+   This exists for one comparison: what the house earns let out by the night
+   against what it would earn let to a single tenant by the year. The
+   denominator is the part that decides the answer, so it is deliberate.
+
+     · It counts EVERY calendar month from the first rent received to the end
+       of the last finished month — the months no guest came included, because
+       a year-round tenant would have paid for those too. Averaging only the
+       months that happened to earn would flatter short letting badly.
+     · The month in progress is left out. It is only part spent, so it would
+       always drag the average down. It still shows in the table, tagged.
+     · Spending before the first rent arrived is setup cost, not the cost of
+       running a let, so it sits outside the window as well.
+
+   Returns null until at least one month has both earned and finished. */
+const mkey = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const monthSpan = (a, b) => {                      // inclusive count of calendar months
+  const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am) + 1;
+};
+
+function monthlyAverage(byMonth, t){
+  const earners = Object.keys(byMonth).filter(k => byMonth[k].in > 0).sort();
+  if (!earners.length) return null;
+  const firstKey = earners[0];
+  const nowKey   = mkey(t);
+  if (firstKey >= nowKey) return null;             // first income is this month; nothing has finished
+  const prev    = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+  const lastKey = mkey(prev);
+  const window  = Object.keys(byMonth).filter(k => k >= firstKey && k <= lastKey);
+  const n     = monthSpan(firstKey, lastKey);      // elapsed months, empty ones counted
+  const sIn   = window.reduce((s,k) => s + byMonth[k].in,  0);
+  const sOut  = window.reduce((s,k) => s + byMonth[k].out, 0);
+  const earned = window.filter(k => byMonth[k].in > 0);
+  const best   = earned.reduce((a,k) => (!a || byMonth[k].in > byMonth[a].in) ? k : a, null);
+  return {
+    n, in: sIn / n, out: sOut / n, net: (sIn - sOut) / n, sIn, sOut,
+    earned: earned.length, dry: n - earned.length,
+    best: best ? {label: byMonth[best].label, in: byMonth[best].in} : null,
+    from: byMonth[firstKey].label, to: monthName(prev), now: monthName(t), nowKey
+  };
+}
+
 function viewMoney(){
   const t = today();
   const byMonth = {};
   const add = (d, key, amt) => {
     if (!d) return;
-    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const k = mkey(d);
     (byMonth[k] = byMonth[k] || {in:0,out:0,label:monthName(d)})[key] += amt;
   };
   DATA.payments.forEach(p => { if (isRent(p.type)) add(parseDate(p.date),'in',num(p.amount)); });
@@ -537,6 +580,8 @@ function viewMoney(){
   const months = Object.keys(byMonth).sort().reverse();
   const totIn  = DATA.payments.filter(p=>isRent(p.type)).reduce((s,p)=>s+num(p.amount),0);
   const totOut = DATA.expenses.reduce((s,e)=>s+num(e.amount),0);
+  const avg    = monthlyAverage(byMonth, t);
+  const nowKey = mkey(t);
 
   const pay = DATA.payments.slice().sort((a,b)=>(parseDate(b.date)||0)-(parseDate(a.date)||0));
   const exp = DATA.expenses.slice().sort((a,b)=>(parseDate(b.date)||0)-(parseDate(a.date)||0));
@@ -548,6 +593,11 @@ function viewMoney(){
       <div class="tile good"><div class="k">Total received</div><div class="v">${money(totIn)}</div><div class="s">${DATA.payments.length} payments</div></div>
       <div class="tile"><div class="k">Total spent</div><div class="v">${money(totOut)}</div><div class="s">${DATA.expenses.length} expenses</div></div>
       <div class="tile ${totIn-totOut>=0?'good':'alert'}"><div class="k">Net</div><div class="v">${money(totIn-totOut)}</div></div>
+      ${avg ? `
+      <div class="tile"><div class="k">Average month in</div><div class="v">${money(avg.in)}</div>
+        <div class="s">over ${avg.n} finished month${avg.n===1?'':'s'}${avg.dry?` · ${avg.dry} earned nothing`:''}</div></div>
+      <div class="tile ${avg.net>=0?'good':'alert'}"><div class="k">Average month net</div><div class="v">${money(avg.net)}</div>
+        <div class="s">after ${money(avg.out)} a month of costs</div></div>` : ''}
     </div>
 
     <div class="cols">
@@ -555,10 +605,23 @@ function viewMoney(){
       <div class="card tblwrap"><table><thead><tr>
         <th>Month</th><th class="num">In</th><th class="num">Out</th><th class="num">Net</th>
       </tr></thead><tbody>
-        ${months.map(k=>{const m=byMonth[k];const n=m.in-m.out;return `<tr><td>${esc(m.label)}</td>
+        ${months.map(k=>{const m=byMonth[k];const n=m.in-m.out;return `<tr><td>${esc(m.label)}${
+            k===nowKey?'<span class="tag t-agent">still running</span>':''}</td>
           <td class="num">${m.in?money(m.in):'—'}</td><td class="num">${m.out?money(m.out):'—'}</td>
           <td class="num" style="font-weight:700;color:${n>=0?'var(--palm)':'var(--danger)'}">${money(n)}</td></tr>`}).join('')}
-      </tbody></table></div>
+      </tbody>${avg ? `<tfoot><tr>
+        <td>Average month<div class="s">${esc(avg.from)} to ${esc(avg.to)} · ${avg.n} month${avg.n===1?'':'s'}, empty ones counted</div></td>
+        <td class="num">${money(avg.in)}</td><td class="num">${money(avg.out)}</td>
+        <td class="num" style="color:${avg.net>=0?'var(--palm)':'var(--danger)'}">${money(avg.net)}</td>
+      </tr></tfoot>` : ''}</table></div>
+      ${avg ? `<p class="note">The average divides by <strong>every</strong> calendar month from the first rent received to the
+        end of ${esc(avg.to)} — ${avg.n} month${avg.n===1?'':'s'}${avg.dry?`, the ${avg.dry} that earned nothing
+        included, because a tenant on a yearly agreement would have paid for those too`:`, every one of which earned`}. ${esc(avg.now)} is still running, so it is listed above
+        but kept out of the average.${avg.best?` Best single month so far: ${esc(avg.best.label)}, ${money(avg.best.in)}.`:''}
+        <br>To weigh this against a long-term let, compare the <strong>net</strong> figure — a yearly tenant pays rent and
+        carries their own cleaning, power and consumables, which is most of what the Out column is. And months are counted by
+        the day money arrived, not the day of the stay, so advances land well ahead of the visit: the average is the figure
+        that holds, a single month is not.</p>` : ''}
     </section>
 
     <section><h2>Payments in <span class="count">${pay.length}</span></h2>

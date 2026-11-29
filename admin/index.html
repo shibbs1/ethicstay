@@ -115,6 +115,8 @@
   td.num,th.num{text-align:right;white-space:nowrap}
   tr:last-child td{border-bottom:none}
   tbody tr:hover{background:#fdfbf7}
+  tfoot td{background:var(--cream-dark);font-weight:700;border-bottom:none;border-top:2px solid var(--teak)}
+  tfoot td .s{display:block;font-weight:400;font-size:.72rem;color:var(--mut);margin-top:3px;white-space:normal}
 
   .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .filters input,.filters select{font:inherit;font-size:.85rem;padding:8px 12px;border-radius:22px;
@@ -338,8 +340,8 @@
 <!-- ?v= is bumped on every deploy. Without it GitHub Pages' cache headers keep
      serving a stale app.js, so a new screen can be live on the server and still
      be invisible in the browser until a hard reload. -->
-<script src="config.js?v=2026-11-12"></script>
+<script src="config.js?v=2026-11-29"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="app.js?v=2026-11-12"></script>
+<script src="app.js?v=2026-11-29"></script>
 </body>
 </html>
