@@ -197,19 +197,47 @@
   /* padding, not margin: the lane clips vertically, and the big quote glyph
      and the card shadow both sit outside the card box */
   .qtrack{display:flex;align-items:stretch;gap:24px;width:max-content;padding:14px 0 18px}
-  .q{background:#fff;border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);position:relative;
-      display:flex;flex-direction:column;flex:0 0 min(400px,84vw)}
-  .q::before{content:'“';font-size:4rem;color:var(--gold);position:absolute;top:-6px;left:16px;opacity:.5}
-  .q p{font-style:italic;line-height:1.65;margin-bottom:14px;padding-top:14px}
-  .q .who{display:flex;align-items:flex-start;gap:12px;margin-top:auto;padding-top:14px}
-  .q .who img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--cream-dark)}
-  .q .who .n{font-size:.9rem;color:var(--terracotta);font-weight:700}
-  .q .who .m{font-size:.78rem;color:#7a6a58}
-  .q .who .av{width:46px;height:46px;border-radius:50%;flex-shrink:0;background:var(--terracotta);color:#fff;
-      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;border:2px solid var(--cream-dark)}
-  .q .stars{color:var(--gold);letter-spacing:2px;font-size:.95rem;margin-top:6px}
+  /* two columns, as on the shareable social cards: the guest's face fills the
+     left panel, everything they said sits on the right */
+  .q{background:#fff;border-radius:var(--radius);padding:0;box-shadow:var(--shadow);position:relative;
+      display:flex;flex-direction:row;overflow:hidden;flex:0 0 min(660px,88vw)}
+  .qphoto{flex:0 0 240px;min-width:0;min-height:0;position:relative;background:var(--cream-dark);display:flex}
+  /* the source portraits are 240px square, so keep the panel near square:
+     a taller panel would upscale them and go soft */
+  .qphoto img{object-position:center 32%}
+  .qphoto img{width:100%;height:100%;object-fit:cover;display:block}
+  /* guests with no photo get their initial filling the same panel, so the lane
+     keeps one silhouette throughout */
+  .qphoto .av{width:100%;height:100%;background:var(--terracotta);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:4rem}
+  /* name over the foot of the photo, on a gradient so it stays legible
+     whatever the picture behind it is doing */
+  .qribbon{position:absolute;left:0;right:0;bottom:0;padding:30px 16px 14px;color:#fff;
+      background:linear-gradient(to top,rgba(43,33,24,.95) 0,rgba(43,33,24,.80) 48%,rgba(43,33,24,0) 100%)}
+  .qribbon .n{font-size:.95rem;font-weight:700;color:#fff;line-height:1.25;margin-bottom:3px}
+  .qribbon .m{font-size:.68rem;line-height:1.4;color:rgba(255,255,255,.84)}
+  .qbody{flex:1 1 auto;min-width:0;padding:24px 26px 26px;display:flex;flex-direction:column}
+  /* the quote sits centred in whatever room the header leaves it */
+  .q p{position:relative;font-style:italic;line-height:1.6;font-size:1.04rem;
+      margin:auto 0;padding-top:24px}
+  .q p::before{content:'\201C';position:absolute;top:-2px;left:-4px;font-size:2.7rem;
+      color:var(--gold);opacity:.30;line-height:1;pointer-events:none}
+  /* header row: tags on the left, stars on the right — the same split the
+     social cards use, so a card reads alike on the site and on Facebook */
+  .qhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+  .qhead .qtags{padding-top:0;margin-bottom:0;flex:1 1 170px}
+  .qhead .stars{margin-top:1px;flex:0 0 auto;white-space:nowrap}
+  .q .stars{color:var(--gold);letter-spacing:2px;font-size:.95rem}
+  /* on a phone there is no room for two columns, so the photo becomes a band
+     across the top of the card instead */
+  @media (max-width:700px){
+    .q{flex-direction:column;flex:0 0 min(330px,84vw)}
+    .qphoto{flex:0 0 210px;min-height:0}
+    .qbody{padding:20px}
+    .q p{margin-top:0}
+  }
   /* reported (spoken) feedback — no quotation mark, since these are not the guest's exact written words */
-  .q.reported::before{content:''}
+  .q.reported p::before{content:''}
   .q.reported p{font-style:normal;padding-top:0}
   .q .badge{display:inline-block;background:var(--palm);color:#fff;font-size:.68rem;padding:2px 10px;border-radius:12px;margin-left:6px;vertical-align:middle}
   .qtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-top:8px;align-items:center}
@@ -223,7 +251,7 @@
   .t-co{background:#fff;color:var(--teak);box-shadow:inset 0 0 0 1px #e3d7c2}
   .t-fn{background:#f6e3d3;color:var(--terracotta-dark)}
   .t-stay{background:#e2ecdf;color:var(--palm)}
-  .t-ch{background:var(--cream-dark);color:var(--teak)}
+  .t-ch{background:#fff;color:var(--teak);box-shadow:inset 0 0 0 1px rgba(201,154,63,.65);font-weight:700}
 
   /* ---------- enquiry ---------- */
   .enquiry{background:linear-gradient(120deg,var(--terracotta),var(--terracotta-dark));border-radius:26px;
@@ -608,97 +636,135 @@
   </div>
   <div class="quotes reveal">
     <div class="q">
-      <div class="qhead">
+      <div class="qphoto">
+        <img src="assets/img/guests/ginu.jpg" alt="Ginu Joseph">
+        <div class="qribbon sans"><div class="n">Ginu Joseph</div><div class="m">Group of 6 in town for a wedding · Upper Castle, Dec 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
         <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">💒 Wedding Guests</span><span class="t-stay">Homely</span><span class="t-stay">Upper Castle</span><span class="t-ch">Airbnb Guest</span></div>
         <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
       </div>
-      <p>Such a clean and homely atmosphere. The host was always in help of our needs. Thank you</p>
-      <div class="who sans">
-        <img src="assets/img/guests/ginu.jpg" alt="Ginu Joseph">
-        <div><div class="n">Ginu Joseph</div><div class="m">Group of 6 in town for a wedding · Upper Castle, Dec 2026</div></div>
+        <p>Such a clean and homely atmosphere. The host was always in help of our needs. Thank you</p>
       </div>
     </div>
     <div class="q">
-      <div class="qhead">
+      <div class="qphoto">
+        <img src="assets/img/guests/anjana.jpg" alt="Anjana Ramesh">
+        <div class="qribbon sans"><div class="n">Anjana Ramesh</div><div class="m">Wedding party on the first floor · Upper Castle, Nov 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
         <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">💒 Wedding Party</span><span class="t-stay">Upper Castle</span><span class="t-ch">Google Review</span></div>
         <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
       </div>
-      <p>The service was excellent, and the hospitality was truly heartwarming. Even when we called Jose Uncle in the middle of the night to turn on the water motor, he came to help us without any hesitation… Such a kind and helpful gesture!</p>
-      <div class="who sans">
-        <img src="assets/img/guests/anjana.jpg" alt="Anjana Ramesh">
-        <div><div class="n">Anjana Ramesh</div><div class="m">Wedding party on the first floor · Upper Castle, Nov 2026</div></div>
+        <p>The service was excellent, and the hospitality was truly heartwarming. Even when we called Jose Uncle in the middle of the night to turn on the water motor, he came to help us without any hesitation… Such a kind and helpful gesture!</p>
       </div>
     </div>
     <!-- TEMPORARY: Sandra's words relayed from her Malayalam voice note, 30 Nov 2026.
          Replace with her Google review (and a still from the shoot) when they arrive. -->
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">💒 Bride's House &amp; Sthuthikodupp</span><span class="t-stay">Well Kept</span><span class="t-stay">Ground Floor</span><span class="t-ch">Voice Message</span></div>
-      <p>The house was very well kept, and everyone was comfortable and at peace the whole time. Thank you so much 🙏</p>
-      <div class="who sans">
+      <div class="qphoto">
         <div class="av" aria-hidden="true">S</div>
-        <div><div class="n">Sandra</div><div class="m">Bridal shoot &amp; Sthuthikodupp before church &middot; Ground Floor, Nov 2026 &middot; told us in her voice message</div></div>
+        <div class="qribbon sans"><div class="n">Sandra</div><div class="m">Bridal shoot &amp; Sthuthikodupp before church &middot; Ground Floor, Nov 2026 &middot; told us in her voice message</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">💒 Bride's House &amp; Sthuthikodupp</span><span class="t-stay">Well Kept</span><span class="t-stay">Ground Floor</span><span class="t-ch">Voice Message</span></div>
+        
+      </div>
+        <p>The house was very well kept, and everyone was comfortable and at peace the whole time. Thank you so much 🙏</p>
       </div>
     </div>
     <div class="q">
-      <div class="qhead">
+      <div class="qphoto">
+        <img src="assets/img/guests/chandrasekhar.jpg" alt="Chandrasekhar">
+        <div class="qribbon sans"><div class="n">Chandrasekhar</div><div class="m">Thottakkad · 9 friends in town for his wedding reception · full villa, Sep 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
         <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">💒 Wedding Reception Guests</span><span class="t-stay">Full Villa</span><span class="t-ch">Airbnb Guest</span></div>
         <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
       </div>
-      <p>Thank you 😊 Yes friends had a very good stay that night.</p>
-      <div class="who sans">
-        <img src="assets/img/guests/chandrasekhar.jpg" alt="Chandrasekhar">
-        <div><div class="n">Chandrasekhar</div><div class="m">Thottakkad · 9 friends in town for his wedding reception · full villa, Sep 2026</div></div>
+        <p>Thank you 😊 Yes friends had a very good stay that night.</p>
       </div>
     </div>
     <div class="q">
-      <div class="qhead">
+      <div class="qphoto">
+        <div class="av" aria-hidden="true">R</div>
+        <div class="qribbon sans"><div class="n">Reji Thomas</div><div class="m">Canada · Edwin's wedding party of 9 · full villa, Sep 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
         <div class="qtags sans"><span class="t-co">🇨🇦 Canada</span><span class="t-fn">💒 Marriage Function</span><span class="t-stay">Full Villa</span><span class="t-ch">Google Review</span></div>
         <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
       </div>
-      <p>Spotlessly clean, peaceful and well-maintained… every detail was taken care of to ensure our comfort, making it feel like a home away from home. We would like to stay here again.</p>
-      <div class="who sans">
-        <div class="av" aria-hidden="true">R</div>
-        <div><div class="n">Reji Thomas</div><div class="m">Canada · Edwin's wedding party of 9 · full villa, Sep 2026</div></div>
+        <p>Spotlessly clean, peaceful and well-maintained… every detail was taken care of to ensure our comfort, making it feel like a home away from home. We would like to stay here again.</p>
       </div>
     </div>
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇦🇺 Australia</span><span class="t-fn">💒 Wedding Guests</span><span class="t-stay">Upper Castle</span><span class="t-ch">Airbnb Guest</span></div>
-      <p>Good stay — all good!</p>
-      <div class="who sans">
+      <div class="qphoto">
         <img src="assets/img/guests/rizvin.jpg" alt="Rizvin">
-        <div><div class="n">Rizvin</div><div class="m">Group of 8 in town for a family wedding · Sep 2026 · told us by phone</div></div>
+        <div class="qribbon sans"><div class="n">Rizvin</div><div class="m">Group of 8 in town for a family wedding · Sep 2026 · told us by phone</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇦🇺 Australia</span><span class="t-fn">💒 Wedding Guests</span><span class="t-stay">Upper Castle</span><span class="t-ch">Airbnb Guest</span></div>
+        
+      </div>
+        <p>Good stay — all good!</p>
       </div>
     </div>
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇮🇪 Ireland</span><span class="t-fn">💒 Marriage Function</span><span class="t-stay">Spacious</span><span class="t-ch">Direct Booking</span></div>
-      <p>Thanks for everything — God bless you and family.</p>
-      <div class="who sans">
+      <div class="qphoto">
         <img src="assets/img/guests/peter.jpg" alt="Peter Cleetus">
-        <div><div class="n">Peter Cleetus</div><div class="m">Chennai · son &amp; daughter-in-law in Ireland · full-villa wedding week, Jul 2026</div></div>
+        <div class="qribbon sans"><div class="n">Peter Cleetus</div><div class="m">Chennai · son &amp; daughter-in-law in Ireland · full-villa wedding week, Jul 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇮🇪 Ireland</span><span class="t-fn">💒 Marriage Function</span><span class="t-stay">Spacious</span><span class="t-ch">Direct Booking</span></div>
+        
+      </div>
+        <p>Thanks for everything — God bless you and family.</p>
       </div>
     </div>
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇺🇸 USA</span><span class="t-fn">Family Gathering</span><span class="t-stay">Clean</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
-      <p>Thank you for being so patient with all my questions.</p>
-      <div class="who sans">
+      <div class="qphoto">
         <img src="assets/img/guests/mini.jpg" alt="Mini">
-        <div><div class="n">Mini</div><div class="m">Huntington, USA · family gathering stay · Jan 2026</div></div>
+        <div class="qribbon sans"><div class="n">Mini</div><div class="m">Huntington, USA · family gathering stay · Jan 2026</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇺🇸 USA</span><span class="t-fn">Family Gathering</span><span class="t-stay">Clean</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
+        
+      </div>
+        <p>Thank you for being so patient with all my questions.</p>
       </div>
     </div>
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">Family Stay</span><span class="t-stay">Posh</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
-      <p>All good, checked in. Appreciate all your help!</p>
-      <div class="who sans">
+      <div class="qphoto">
         <img src="assets/img/guests/kevin.jpg" alt="Kevin">
-        <div><div class="n">Kevin</div><div class="m">Family of 4 · Ground Floor stay · Dec 2025</div></div>
+        <div class="qribbon sans"><div class="n">Kevin</div><div class="m">Family of 4 · Ground Floor stay · Dec 2025</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">Family Stay</span><span class="t-stay">Posh</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
+        
+      </div>
+        <p>All good, checked in. Appreciate all your help!</p>
       </div>
     </div>
     <div class="q">
-      <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">🐕 Pet-Friendly Stay</span><span class="t-stay">Well Planned</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
-      <p>The house is well planned in terms of fixtures and tiling — I thought someone was recently staying here and then moved abroad.</p>
-      <div class="who sans">
+      <div class="qphoto">
         <img src="assets/img/guests/bhanu.jpg" alt="Bhanu">
-        <div><div class="n">Bhanu</div><div class="m">Bangalore · stayed with family &amp; their beagle 🐕 · Oct 2025</div></div>
+        <div class="qribbon sans"><div class="n">Bhanu</div><div class="m">Bangalore · stayed with family &amp; their beagle 🐕 · Oct 2025</div></div>
+      </div>
+      <div class="qbody">
+        <div class="qhead">
+        <div class="qtags sans"><span class="t-co">🇮🇳 India</span><span class="t-fn">🐕 Pet-Friendly Stay</span><span class="t-stay">Well Planned</span><span class="t-stay">Ground Floor</span><span class="t-ch">Airbnb Guest</span></div>
+        
+      </div>
+        <p>The house is well planned in terms of fixtures and tiling — I thought someone was recently staying here and then moved abroad.</p>
       </div>
     </div>
   </div>
